@@ -311,19 +311,6 @@ def test_progress_reports_nothing_by_itself():
     assert asyncio.run(progress(1, total=2, message="Half")) is None
 
 
-def test_app_mcp_enabled(monkeypatch):
-    from trame_common.obj import app
-
-    monkeypatch.setattr(app, "get_server", lambda server, **_: server)
-
-    server = StubServer()
-    app.TrameApp(server, mcp_enabled=True)
-    assert server.mcp.enabled is True
-
-    # Left out, it doesn't touch the MCP server
-    app.TrameApp(ServerWithoutMCP())
-
-
 def test_component_ids():
     server = StubServer()
     a, b = Viewer(server), NotForAgents(server)

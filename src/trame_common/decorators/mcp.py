@@ -22,9 +22,9 @@ module and use its members:
 
 Like ``@change`` and ``@trigger``, they only attach options to a method or a
 property and do nothing on their own. Agents can use a marked member once
-the application exposes an instance of the class (``mcp_expose``) and turns
-agent access on (``server.mcp.enabled``). ``@mcp.constructor`` marks the
-classmethod agents create instances with.
+the application exposes an instance of the class (``mcp_expose``) and agent
+access is on (``server.mcp.enabled``, or ``--mcp`` at launch).
+``@mcp.constructor`` marks the classmethod agents create instances with.
 
 A component that the application builds once can also provide the
 application's own tools, resources and prompts (``@mcp.tool``,
