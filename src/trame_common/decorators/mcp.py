@@ -65,6 +65,9 @@ def method(
     ``Annotated[T, "description", {json-schema}]`` adds a description and
     constraints. For a parameter typed with a component or model class, the
     agent passes the object's name or id, and the method receives the object.
+    In a union such as ``Literal["all"] | Viewer`` or ``str | Viewer``, a
+    literal value stays as is, then a name or id becomes the object, and any
+    other text stays a string when the union takes ``str``.
 
     :param name: the name agents call it by (default: the method's own name).
     :param description: the text agents read (default: the docstring).
@@ -138,28 +141,41 @@ def tool(
     return _marker(_options.TOOL_MARKER, options, fn)
 
 
-def resource(uri, *, name=None, description=None, mime_type=None):
+def resource(uri, *, name=None, description=None, mime_type=None, requires=None):
     """
     Decorator that serves what a method returns as the resource ``uri``. Like
     ``@mcp.tool``, it is meant for a component built once: the resource is
-    added when the component is built, and removed when it is unbound.
+    added when the component is built, and removed when it is unbound. It
+    takes the same options as ``@server.mcp.resource``.
+
+    :param requires: the permission, or list of permissions, that reading it
+        needs. While one is denied, agents are not offered the resource.
     """
     options = {
         "uri": uri,
         "name": name,
         "description": description,
         "mime_type": mime_type,
+        "requires": _options.permission_names(requires),
     }
     return _marker(_options.RESOURCE_MARKER, options, None)
 
 
-def prompt(fn=None, *, name=None, description=None):
+def prompt(fn=None, *, name=None, description=None, requires=None):
     """
     Decorator that makes a method one of the application's prompts. Like
     ``@mcp.tool``, it is meant for a component built once: the prompt is added
-    when the component is built, and removed when it is unbound.
+    when the component is built, and removed when it is unbound. It takes the
+    same options as ``@server.mcp.prompt``.
+
+    :param requires: the permission, or list of permissions, that getting it
+        needs. While one is denied, agents are not offered the prompt.
     """
-    options = {"name": name, "description": description}
+    options = {
+        "name": name,
+        "description": description,
+        "requires": _options.permission_names(requires),
+    }
     return _marker(_options.PROMPT_MARKER, options, fn)
 
 

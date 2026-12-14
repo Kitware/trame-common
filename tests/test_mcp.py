@@ -341,6 +341,11 @@ def test_exposable_mixes_into_any_class():
     camera.mcp_expose("camera")
     assert camera.server.mcp.calls[-1] == ("expose", camera, "camera", None, False)
 
+    # A plain class has no fields to convert: values pass through
+    point = (1, 2)
+    assert Camera._mcp_encode_field("position", point) is point
+    assert Camera._mcp_decode_field("position", point) is point
+
 
 # -----------------------------------------------------------------------------
 # First-class tools and constructors
@@ -351,11 +356,14 @@ def test_first_class_markers():
     @mcp.tool(name="snap", read_only=True, requires="files")
     def tool(self): ...
 
-    @mcp.resource("app://guide", mime_type="text/markdown")
+    @mcp.resource("app://guide", mime_type="text/markdown", requires="files")
     def resource(self): ...
 
     @mcp.prompt
     def prompt(self): ...
+
+    @mcp.prompt(requires=["files", "net"])
+    def gated_prompt(self): ...
 
     assert tool._trame_mcp_tool == {
         "name": "snap",
@@ -365,8 +373,21 @@ def test_first_class_markers():
         "concurrent": False,
         "requires": ("files",),
     }
-    assert resource._trame_mcp_resource["uri"] == "app://guide"
-    assert prompt._trame_mcp_prompt == {"name": None, "description": None}
+    assert resource._trame_mcp_resource == {
+        "uri": "app://guide",
+        "name": None,
+        "description": None,
+        "mime_type": "text/markdown",
+        "requires": ("files",),
+    }
+    assert prompt._trame_mcp_prompt == {
+        "name": None,
+        "description": None,
+        "requires": (),
+    }
+    assert gated_prompt._trame_mcp_prompt["requires"] == ("files", "net")
+    with pytest.raises(TypeError, match="requires must be a permission name"):
+        mcp.resource("app://x", requires=3)
 
 
 class Console(TrameComponent):
