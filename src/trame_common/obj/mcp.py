@@ -507,9 +507,9 @@ def default_constructor_problem(cls):
 class Field:
     """
     A field of an exposable class: a value stored on the instance, which
-    agents read with ``getattr`` and write with ``setattr``. Setting a field
-    cannot fail, so ``object_update`` sets every field it is given before it
-    runs any property setter.
+    agents read with ``getattr`` and write with ``setattr``. ``object_update``
+    sets the fields it is given before it runs any property setter; a write
+    that raises (a model's synchronous watcher, say) stops the update.
     """
 
     name: str
@@ -663,6 +663,20 @@ class MCPExposable:
             requires=tuple(option.get("requires", ())),
             problem=default_constructor_problem(cls) if default else None,
         )
+
+    @classmethod
+    def _mcp_encode_field(cls, name, value):  # noqa: ARG003
+        """``value`` of field ``name`` as agents read it. A type of class whose
+        fields reach their client converted (trame-dataclass's
+        ``FieldEncoder``) converts them the same way for agents."""
+        return value
+
+    @classmethod
+    def _mcp_decode_field(cls, name, value):  # noqa: ARG003
+        """``value`` that an agent gives field ``name``, as the field takes it:
+        the reverse of :meth:`_mcp_encode_field`. What it raises tells the
+        agent the value is invalid."""
+        return value
 
     async def _mcp_settle(self):
         """Wait until the work a change started has finished, such as
